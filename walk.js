@@ -137,7 +137,7 @@ function travelTo(i,instant=false){window.moveToRoom?.(i,instant)}
    $$('header a').forEach(a=>a.hash==='#'+key?a.setAttribute('aria-current','location'):a.removeAttribute('aria-current'));
    if(inArt){
     const p=find(stops[i]);
-    $('.caption h2').textContent=p.title;$('.kind').textContent=p.tag;
+    $('.caption h2').textContent=p.title;$('.kind').textContent=p.id==='planet'?planetAward:p.tag;
     $('.caption .action').innerHTML='<button data-id="'+p.id+'">'+(p.id==='relic'?'观看短片':'作品介绍')+'</button>'+projectAction(p);
     painting.setAttribute('aria-label','查看'+p.title);painting.onclick=()=>openWork(p)
    }

@@ -203,3 +203,9 @@ body:has(.sheet[open]) header{visibility:hidden}
 .inside .jury img{height:auto;max-height:none;border-radius:6px}
 .jury a{display:block;color:#b9e1ff;cursor:zoom-in}
 .jury span{display:block;padding:12px 0;text-align:right}
+
+.awardLine{display:block;color:#b0ebee;font-weight:500;margin:0 0 12px}
+.card[data-id="winter"] .cover img{object-fit:contain;background:#0d142b}
+.card[data-id="winter"] .badge{bottom:auto;top:12px;left:auto;right:12px}
+.card[data-id="planet"] .badge{font-size:clamp(.73rem,2.7vw,.89rem);left:4%;bottom:6%;padding:6px 10px}
+.card[data-id="winter"] .name{font-size:clamp(1.2rem,2vw,1.78rem)}

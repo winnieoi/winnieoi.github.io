@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 912 600" width="912" height="600">
+<title>纸盒机器人语音与触摸反馈交互示意</title>
+<defs>
+<radialGradient id="bg"><stop stop-color="#365770"/><stop offset="1" stop-color="#112538"/></radialGradient>
+<pattern id="grid" width="28" height="28" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#acdeea" opacity=".34"/></pattern>
+<linearGradient id="card" x2=".7" y2="1"><stop stop-color="#f8dcb5"/><stop offset="1" stop-color="#c88f61"/></linearGradient>
+<pattern id="cardboard" width="7" height="7" patternUnits="userSpaceOnUse"><path d="M0 0V7" stroke="#805733" opacity=".2"/></pattern>
+</defs>
+<path fill="url(#bg)" d="M0 0h912v600H0z"/><path fill="url(#grid)" d="M0 0h912v600H0z"/>
+<ellipse cx="460" cy="505" rx="232" ry="32" fill="#081723" opacity=".6"/>
+<g stroke="#432e24" stroke-linejoin="round" stroke-width="3">
+<path fill="#a86c48" d="M346 326l235-31v153l-77 51-158-25z"/>
+<path fill="url(#card)" d="M346 326l158 20v153l-158-25z"/>
+<path fill="#b97e50" d="M266 175l265-57 112 43v185l-119 54-258-32z"/>
+<path fill="url(#card)" d="M266 175l258 29v196l-258-32z"/>
+<path fill="url(#cardboard)" d="M266 175l258 29v196l-258-32z"/>
+<path fill="#fce3ba" d="M266 175l117-52 260 38-119 43z"/>
+<path fill="#dba268" stroke="none" d="M373 187l115-49 46 7-115 48v39l-46-5z"/>
+<rect x="309" y="203" width="182" height="114" rx="30" transform="skewY(7)" fill="#152c34"/>
+</g>
+<g fill="#9ffaf0" transform="skewY(7)"><rect x="344" y="229" width="17" height="38" rx="8"/><rect x="437" y="229" width="17" height="38" rx="8"/><path d="M383 267q16 19 32 0" stroke="#9ffaf0" stroke-width="6" fill="none" stroke-linecap="round"/></g>
+<g fill="none" stroke="#b2eae5" stroke-width="4" stroke-linecap="round"><path d="M182 254v37m-17-23v11m34-43v72m17-56v40m17-30v20M674 234q38 37 0 74m19-93q54 56 0 112m20-130q73 73 0 148"/><ellipse cx="453" cy="163" rx="48" ry="13" stroke="#fff"/><path d="M453 132V85m-17 30 17 17 17-17"/></g>
+<g fill="#fff1da" font-family="monospace" font-size="18" letter-spacing="2"><text x="42" y="57">ESP32 / PAPER ROBOT</text><text x="421" y="62">TOUCH</text><text x="141" y="355">VOICE IN</text><text x="659" y="392">RESPONSE</text><text x="865" y="554" text-anchor="end" font-family="sans-serif">交互示意图</text></g>
+</svg>
