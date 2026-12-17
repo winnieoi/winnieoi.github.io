@@ -189,6 +189,16 @@ window.makeArtwork=(()=>{
    })
   }
   // Deep sea: fine jellyfish filaments, a bioluminescent membrane and bubbles.
+  function gravity(){
+   const neon=linear(0,0,W,H,'#7cf0ff','#498bff','#ae91ff');
+   shine('#477aff',18,()=>outline(6,'#060924',neon,2));
+   outline(14,null,'#68adff88',1.2);
+   photo();
+   for(let i=0;i<2;i++){
+    const x=i?W+14:-14,y=i?H*.73:H*.27;
+    shine('#76ceff',11,()=>dot(x,y,9,radial(x-2,y-2,11,'#fff','#62dfff','#4051bf')))
+   }
+  }
   function deep(){
    const iridescence=linear(0,H,W,0,'#93f5ff','#265ee0','#6bf7ff','#8484ff','#92fcff');
    shine('#20cfff',15,()=>outline(5,'#0739619e',iridescence,3));
@@ -210,7 +220,7 @@ window.makeArtwork=(()=>{
    const light=key==='home'?'#d8d6ff':'#b8e4ff';
    shine('#88baff',14,()=>outline(2,null,light,2.2));
    outline(8,null,'#d3efff88',1.1)
-  }else ({planet,winter,cloud,city,order,hair,relic,deep})[key]();
+  }else ({planet,winter,cloud,city,order,hair,relic,gravity,deep})[key]();
   canvas.mat=[W/(W+M*2),H/(H+M*2),radius/H];
   cache.set(id,canvas);return canvas
  }

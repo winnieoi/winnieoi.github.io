@@ -209,3 +209,8 @@ body:has(.sheet[open]) header{visibility:hidden}
 .card[data-id="winter"] .badge{bottom:auto;top:12px;left:auto;right:12px}
 .card[data-id="planet"] .badge{font-size:clamp(.73rem,2.7vw,.89rem);left:4%;bottom:6%;padding:6px 10px}
 .card[data-id="winter"] .name{font-size:clamp(1.2rem,2vw,1.78rem)}
+
+.card[data-id="gravity"] .cover,.gravityPreview button{background:radial-gradient(ellipse at 50% 70%,#173473,#050517 74%)}
+.card[data-id="gravity"] .cover img{object-fit:contain}
+.gravityPreview button{cursor:pointer}
+.gravityPreview img{max-height:300px;object-fit:contain}

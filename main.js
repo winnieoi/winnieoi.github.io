@@ -4,6 +4,7 @@ const projects=[
 ['planet','口袋星球：漫游','双人手柄休闲探索游戏','planet.jpg','《口袋星球：漫游》是一款双人手柄休闲探索游戏。两位玩家各持一只手柄，在霓虹星球上交换坐标、标记发现，一起寻找散落在岛屿间的七处奇迹。本站提供单人漫游版，使用 WASD 移动、空格跳跃、E 互动，触屏可用虚拟摇杆。','planet/index.html',git+'pocket-planet-roam/'],
 ['winter','雪夜来信 · The Winter Spellbook','3D 立体书 · 交互叙事','winter.jpg','翻开立体书，沿着雪地里的灯光，找出城门、夜行巴士和城堡藏着的三枚印记。拖动环绕书页，滚轮拉近场景，或切换到自由漫游，走进故事里。',null,'https://winter-spellbook-explorer-7f31.workspace-dd-9292.chatgpt.site/'],
 ['robot','迷你 AI 纸盒机器人','实体装置 · ESP32','robot.svg','我用纸盒制作外壳，把 ESP32、语音对话和触摸反馈装进这个小机器人。轻轻触碰纸盒，它就会回应，试着让日常材料也能传递陪伴感。'],
+['gravity','GravitySphere · 重力星球','Swift Playgrounds · 体感解谜','gravity.jpg','在上海 Swift Coding Club 夏令营，我用 Swift Playgrounds 开发了这款体感解谜游戏，获得夏令营二等奖。横握设备，先校准水平，再轻轻倾斜，让小球沿着月面或火星上的迷宫滚动。越接近出口，越要留意惯性。游戏使用设备的重力传感器读取倾斜方向。'],
 ['hair','HairLab','原生 iOS App · AI 发型与发色','hairlab1.jpg','HairLab 是一款已实现的原生 iOS 应用。它从抖音 AI 黑客松的 24 小时染发顾问原型起步，逐步加入发质检测、发型与发色试换、社区分享。用户可以用自己的照片对比不同造型，再从社区里寻找灵感。作为发起人，我负责产品策划、界面设计和视觉包装。',null,git+'hairlab/'],
 ['order','麦门星球 · 像素点单','像素视觉 · Web 应用','order.jpg','为麦当劳程序员大赛独立开发的像素餐厅。告诉店员你的预算和口味，搭配一餐，看看像素厨房如何出餐。站内演示使用本地菜单和推荐规则，订单不会实际提交。','order/index.html',git+'MM-pixel-order/'],
 ['cloud','从云集到观云','Web 原型 → iOS 应用','cloud.webp','在 LEV0 智极松的 24 小时里，我做出了《云集》的 Web 原型。最初的想法是把日落前看到的云按形态收集起来，做成一本个人天空图鉴。活动结束后，《云集》经过持续迭代，逐渐发展为 iOS 应用《观云 CloudObserver》。',null,'http://47.120.6.5/云集/观云.html'],
@@ -15,7 +16,6 @@ const projects=[
 ['tree','圣诞树','生成艺术 · 3D 粒子','','用算法排列发光粒子，让它们组成一棵可以互动的树。左右拖动旋转视角，上下拖动拉近或推远。','tree.html',git+'-01/'],
 ['jade','玉性日历','东方美学 · 交互设计','','把温润的玉石和木质材料放入可交互的日历，让日期成为一件可以从不同角度端详的物件。',null,git+'Jade-Calendar/'],
 ['spare','余力 SparePower','公益设计 · 前端开发','','在 AdventureX 长沙站参与核心开发，负责公益积分网站的前端界面和视觉实现。用回收站的概念，让闲置 Token 重新流通。',null,'https://sparepower-landing.vercel.app/'],
-['gravity','GravitySphere','Swift Playgrounds · 体感游戏','','倾斜设备，靠重力感应走出反重力星球上的迷宫。我在 Swift Coding Club 上海夏令营开发了这个游戏，获得夏令营二等奖。',null,'https://github.com/winnieoi/GravitySphere']
 ].map(([id,title,tag,img,desc,play,url])=>({id,title,tag,img,desc,play,url}));
 const find=id=>projects.find(p=>p.id===id), games=projects.filter(p=>p.play && p.id!=='deep');
 const planetAward='入选 Tripothon S1 全球 Top 100';
@@ -65,11 +65,16 @@ const cloudPreview = `<div class="planetPreview">
  <button type="button" aria-label="放大观云美区 App Store 截图">${cloudShot}</button>
  <div><strong>观云 CloudObserver</strong><p>活动结束后，《云集》Web 原型经过多轮迭代，孵化出 iOS 应用《观云 CloudObserver》，现已在美区 App Store 上架。</p>${cloudStore}</div>
 </div>`;
+const gravityPreview=`<div class="planetPreview gravityPreview">
+ <button type="button" data-id="gravity" aria-label="查看 GravitySphere 重力星球作品详情"><img src="assets/gravity.jpg" width="1024" height="1536" alt="GravitySphere 重力星球游戏海报"></button>
+ <div><strong>GravitySphere · 重力星球</strong><p>倾斜设备改变重力方向，控制小球绕过障碍，穿过星球迷宫。</p>
+ <p>游戏通过设备的重力传感器读取倾斜方向，轻微转动手腕就能调整小球的滚动路线。</p></div>
+</div>`;
 events.forEach(([date,title,desc])=>{
- const preview=title.startsWith('Apple 与浙江大学移动应用创新赛')?planetPreview:title.startsWith('LEV0')?cloudPreview:'';
+ const preview=title.startsWith('Apple 与浙江大学移动应用创新赛')?planetPreview:title.startsWith('Swift Coding Club')?gravityPreview:title.startsWith('LEV0')?cloudPreview:'';
  $('.timeline').insertAdjacentHTML('beforeend',`<div class="entry"><time>${date}</time><h3>${title}</h3><p>${desc}</p>${preview}</div>`);
 });
-$$('.planetPreview button').forEach(button=>button.onclick=()=>show('<div class="planetZoom">'+button.innerHTML+button.parentElement.querySelector('a').outerHTML+'</div>'));
+$$('.planetPreview button:not([data-id])').forEach(button=>button.onclick=()=>show('<div class="planetZoom">'+button.innerHTML+button.parentElement.querySelector('a').outerHTML+'</div>'));
 const detail=$('#detail'),player=$('#player'),inside=$('.inside');
 function show(content){inside.innerHTML=content;if(!detail.open)detail.showModal();detail.scrollTop=0}
 function openWork(p){
@@ -83,7 +88,7 @@ function openWork(p){
     <div class="action">${cloudStore}${window.stopFor?.(p.id)>0?'<button data-travel="cloud">在漫游中查看</button>':''}</div></section>`);
   return
  }
- show(media+`<div class="info"><div class="tag">${p.tag}</div><h3>${p.title}</h3>${p.id==='planet'?'<strong class="awardLine">'+planetAward+'</strong>':''}<p>${p.desc}</p><div class="action">${projectAction(p)}${p.url?'<a href="'+p.url+'" target="_blank" rel="noopener">'+(p.id==='gravity'?'查看源码':p.id==='winter'?'在线体验 ↗':'打开原作')+'</a>':''}${p.img?'<a href="assets/'+p.img+'" target="_blank" rel="noopener">查看大图</a>':''}${window.stopFor?.(p.id)>0?'<button data-travel="'+p.id+'">在漫游中查看</button>':''}</div></div>`+(p.id==='planet'?juryFeedback:p.id==='hair'?'<img src="assets/hairlab2.jpg" alt="HairLab 社区界面">':''));
+ show(media+`<div class="info"><div class="tag">${p.tag}</div><h3>${p.title}</h3>${p.id==='planet'?'<strong class="awardLine">'+planetAward+'</strong>':''}<p>${p.desc}</p><div class="action">${projectAction(p)}${p.url?'<a href="'+p.url+'" target="_blank" rel="noopener">'+(p.id==='winter'?'在线体验 ↗':'打开原作')+'</a>':''}${p.img?'<a href="assets/'+p.img+'" target="_blank" rel="noopener">查看大图</a>':''}${window.stopFor?.(p.id)>0?'<button data-travel="'+p.id+'">在漫游中查看</button>':''}</div></div>`+(p.id==='planet'?juryFeedback:p.id==='hair'?'<img src="assets/hairlab2.jpg" alt="HairLab 社区界面">':''));
 }
 function launch(p){
  if(p.play==='lab'){closeSheets();travelTo(stopFor("play"));return}

@@ -1,5 +1,5 @@
 /* A single camera coordinate for trackpad, wheel, touch, rail and keyboard. */
-const walkStops=['home','planet','winter','cloud','city','order','hair','relic','deep','play','contact'];
+const walkStops=['home','planet','winter','cloud','city','order','hair','relic','deep','gravity','play','contact'];
 const stopFor=id=>walkStops.indexOf(id==='storm'?'play':id);
 window.stopFor=stopFor;
 function travelTo(i,instant=false){window.moveToRoom?.(i,instant)}
@@ -57,7 +57,7 @@ function travelTo(i,instant=false){window.moveToRoom?.(i,instant)}
   return page
  }
  const winterBackdrop=winterSky();
- const atlas=[null,[lakeA,0,0,.735],null,[lakeA,1,0,.735],[lakeB,0,0,.695],[lakeA,0,1,.69],[lakeB,1,0,.72],[lakeB,0,1,.69],[lakeA,1,1,.704],null,[lakeB,1,1,.663]];
+ const atlas=[null,[lakeA,0,0,.735],null,[lakeA,1,0,.735],[lakeB,0,0,.695],[lakeA,0,1,.69],[lakeB,1,0,.72],[lakeB,0,1,.69],[lakeA,1,1,.704],null,null,[lakeB,1,1,.663]];
  const covers=stops.map(k=>find(k)?.img?imageFor(find(k).img):null);
  let w,h,step,ratio,px,py,narrow,aim=0,cam=0,active=-1,letter=-1;
  let x=0,y=0,dx=0,dy=0,touching=false,settleTimer,scrollDirection=0,animation=null,holdUntil=0;
@@ -169,7 +169,7 @@ function travelTo(i,instant=false){window.moveToRoom?.(i,instant)}
    $$('header a').forEach(a=>a.hash==='#'+key?a.setAttribute('aria-current','location'):a.removeAttribute('aria-current'));
    if(inArt){
     const p=find(stops[i]);
-    $('.caption h2').textContent=p.id==='winter'?'雪夜来信':p.title;$('.kind').textContent=p.id==='planet'?planetAward:p.id==='winter'?'The Winter Spellbook · 3D 立体书':p.tag;
+    $('.caption h2').textContent=p.id==='gravity'?'GravitySphere':p.id==='winter'?'雪夜来信':p.title;$('.kind').textContent=p.id==='gravity'?'重力星球 · Swift 夏令营二等奖':p.id==='planet'?planetAward:p.id==='winter'?'The Winter Spellbook · 3D 立体书':p.tag;
     $('.caption .action').innerHTML='<button data-id="'+p.id+'">'+(p.id==='relic'?'观看短片':'作品介绍')+'</button>'+(p.id==='winter'?'<a class="primary" target="_blank" rel="noopener" href="'+p.url+'">在线体验 ↗</a>':projectAction(p));
     painting.setAttribute('aria-label','查看'+p.title);painting.onclick=()=>openWork(p)
    }
@@ -205,6 +205,9 @@ function travelTo(i,instant=false){window.moveToRoom?.(i,instant)}
    const fac=(reduced.matches?1:1+travel*.56);
    area=[(1-sx/fac)*.5,(1-sy/fac)*.56,sx/fac,sy/fac];air=[1.001,1,0]
   }else if(voidRoom){sky=dark;area=[0,0,1,1];air=[1.001,1,0]}
+  else if(stops[i]==='gravity'){
+   sky=dark;area=[0,0,1,1];air=[horizon,.94-.12*focus,0]
+  }
   else if(stops[i]==='winter'){
    sky=winterBackdrop;area=[0,0,1,1];air=[horizon,(narrow?.64:1)-.15*focus,narrow?.17:0]
   }
@@ -212,7 +215,7 @@ function travelTo(i,instant=false){window.moveToRoom?.(i,instant)}
    const [img,c,r,line]=atlas[i];sky=ready(img)?img:dark;
    area=[c*.5+.002,r*.5+.002,.496,line*.496];
    const span=clamp((narrow?Math.max(.42,w/h*.84):.965)-.125*focus+.048*approach,.36,.989);
-   const offset=[0,-.39,0,0,-.32,.04,-.27,-.29,.34,0,-.3][i];
+   const offset=[0,-.39,0,0,-.32,.04,-.27,-.29,.34,0,0,-.3][i];
    const pan=(1-span)*clamp((narrow?offset:0)+.18*Math.sin(i*3.6)*Math.min(1,travel*3)+.08*x,-.49,.49);
    air=[horizon,span,pan]
   }
