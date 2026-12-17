@@ -1,10 +1,10 @@
 /* A single camera coordinate for trackpad, wheel, touch, rail and keyboard. */
-const walkStops=['home','planet','cloud','city','order','hair','relic','deep','play','contact'];
+const walkStops=['home','planet','winter','cloud','city','order','hair','relic','deep','play','contact'];
 const stopFor=id=>walkStops.indexOf(id==='storm'?'play':id);
 window.stopFor=stopFor;
 function travelTo(i,instant=false){window.moveToRoom?.(i,instant)}
 (()=>{
- const stops=walkStops, last=stops.length-1, reduced=matchMedia('(prefers-reduced-motion:reduce)');
+ const stops=walkStops, playIndex=stopFor("play"), last=stops.length-1, reduced=matchMedia('(prefers-reduced-motion:reduce)');
  const labels=stops.map(k=>({home:'睡莲池',play:'粒子游乐场',contact:'联系我'})[k]||find(k)?.title);
  const route=$('.route'),next=$('#next'),placard=$('#placard'),painting=$('#painting'),path=$('#path'),home=$('#home'),lab=$('#play'),end=$('#contact'),shade=$('.shade');
  const lake=$('#lake'),motes=$('#motes'),ctx=motes.getContext('2d');
@@ -25,7 +25,39 @@ function travelTo(i,instant=false){window.moveToRoom?.(i,instant)}
  const dark=document.createElement('canvas');dark.width=dark.height=256;
  const night=dark.getContext('2d');night.fillStyle='#060d23';night.fillRect(0,0,256,256);
  for(let n=0;n<330;n++){night.fillStyle='rgba(169,209,255,'+Math.random()*.6+')';night.fillRect(Math.random()*256,Math.random()*256,.8,.7)}
- const atlas=[null,[lakeA,0,0,.735],[lakeA,1,0,.735],[lakeB,0,0,.695],[lakeA,0,1,.69],[lakeB,1,0,.72],[lakeB,0,1,.69],[lakeA,1,1,.704],null,[lakeB,1,1,.663]];
+ function winterSky(){
+  const page=document.createElement('canvas');page.width=1600;page.height=880;
+  const g=page.getContext('2d'),grad=g.createLinearGradient(0,0,0,880);
+  ['#080f2b','#24345b','#706e99','#efd5d6'].forEach((v,j)=>grad.addColorStop(j/3,v));
+  g.fillStyle=grad;g.fillRect(0,0,1600,880);
+  let seed=153;const rnd=()=>((seed=seed*16807%2147483647)/2147483647);
+  const glow=g.createRadialGradient(1290,230,32,1290,230,230);
+  glow.addColorStop(0,'#ffe7d577');glow.addColorStop(1,'#fff0ff00');
+  g.fillStyle=glow;g.fillRect(1050,0,530,490);
+  g.fillStyle='#fff0e1';g.beginPath();g.arc(1290,230,55,0,Math.PI*2);g.fill();
+  for(let layer=0;layer<4;layer++){
+   const ink=['#676589','#494d77','#263457','#131f3e'][layer];
+   for(let j=0;j<230;j++){
+    const xx=rnd()*1620-10,v=700+60*layer-130*Math.cos(xx/255+layer*.43),h=32+rnd()*(55+layer*65);
+    g.fillStyle=ink;g.fillRect(xx-12,v,24,420);
+    for(let m=0;m<5;m++){
+     const y=v-h+h*m*.17,r=h*(.072+.025*m);
+     for(const [color,dy] of [[ink,0],['#ddecff99',-3]]){
+      g.fillStyle=color;g.beginPath();g.moveTo(xx,y+dy);g.lineTo(xx-r,y+h*.32+dy);
+      g.lineTo(xx,y+h*(dy?.16:.38));g.lineTo(xx+r,y+h*.32+dy);g.fill()
+     }
+    }
+   }
+  }
+  g.fillStyle='#111d3b';g.fillRect(0,858,1600,22);
+  for(let j=0;j<1450;j++){
+   g.fillStyle='rgba(244,249,255,'+(.25+.7*rnd())+')';
+   g.beginPath();g.arc(rnd()*1600,rnd()*880,.45+1.9*rnd()**3,0,Math.PI*2);g.fill()
+  }
+  return page
+ }
+ const winterBackdrop=winterSky();
+ const atlas=[null,[lakeA,0,0,.735],null,[lakeA,1,0,.735],[lakeB,0,0,.695],[lakeA,0,1,.69],[lakeB,1,0,.72],[lakeB,0,1,.69],[lakeA,1,1,.704],null,[lakeB,1,1,.663]];
  const covers=stops.map(k=>find(k)?.img?imageFor(find(k).img):null);
  let w,h,step,ratio,px,py,narrow,aim=0,cam=0,active=-1,letter=-1;
  let x=0,y=0,dx=0,dy=0,touching=false,settleTimer,scrollDirection=0,animation=null,holdUntil=0;
@@ -125,27 +157,27 @@ function travelTo(i,instant=false){window.moveToRoom?.(i,instant)}
  }
  function updateUI(pos){
   const i=Math.round(pos),d=pos-i,f=1-ease(.035,d<0?.245:.205,Math.abs(d));
-  const inArt=i>0&&i<8;
+  const inArt=i>0&&i<playIndex;
   if(active!==i){
    active=i;
    dots.forEach((dot,j)=>j===i?dot.setAttribute('aria-current','step'):dot.removeAttribute('aria-current'));
    $('#announce').textContent=labels[i];
    if(i<last){
-    $('#next span').textContent='下一站 · '+labels[i+1].replace(' · 像素点单','');next.setAttribute('aria-label','进入'+labels[i+1])
+    $('#next span').textContent='下一站 · '+labels[i+1].split(' · The Winter')[0].replace(' · 像素点单','');next.setAttribute('aria-label','进入'+labels[i+1])
    }
-   const key=i===8?'play':i===9?'contact':'home';
+   const key=i===playIndex?'play':i===last?'contact':'home';
    $$('header a').forEach(a=>a.hash==='#'+key?a.setAttribute('aria-current','location'):a.removeAttribute('aria-current'));
    if(inArt){
     const p=find(stops[i]);
-    $('.caption h2').textContent=p.title;$('.kind').textContent=p.id==='planet'?planetAward:p.tag;
-    $('.caption .action').innerHTML='<button data-id="'+p.id+'">'+(p.id==='relic'?'观看短片':'作品介绍')+'</button>'+projectAction(p);
+    $('.caption h2').textContent=p.id==='winter'?'雪夜来信':p.title;$('.kind').textContent=p.id==='planet'?planetAward:p.id==='winter'?'The Winter Spellbook · 3D 立体书':p.tag;
+    $('.caption .action').innerHTML='<button data-id="'+p.id+'">'+(p.id==='relic'?'观看短片':'作品介绍')+'</button>'+(p.id==='winter'?'<a class="primary" target="_blank" rel="noopener" href="'+p.url+'">在线体验 ↗</a>':projectAction(p));
     painting.setAttribute('aria-label','查看'+p.title);painting.onclick=()=>openWork(p)
    }
   }
   visible(home,i===0?1-ease(.008,.165,pos):0);
   visible(placard,inArt?f:0);
   visible(next,i>0&&i<last?f:0);
-  visible(lab,i===8?1-ease(.02,d<0?.4:.18,Math.abs(d)):0);
+  visible(lab,i===playIndex?1-ease(.02,d<0?.4:.18,Math.abs(d)):0);
   visible(end,i===last?1-ease(.015,.27,Math.abs(d)):0);
   if(pos<.22){
    $('.headline').style.scale=1+(reduced.matches?0:pos*2.4);
@@ -160,7 +192,7 @@ function travelTo(i,instant=false){window.moveToRoom?.(i,instant)}
  // The next frame goes from the vanishing point to viewing distance z=1.
  function project(i,offset,clock){
   let sky,area,art=covers[i],air;
-  const intro=i===0,voidRoom=i===8,gate=intro||voidRoom;
+  const intro=i===0,voidRoom=i===playIndex,gate=intro||voidRoom;
   const breeze=reduced.matches?0:Math.sin(clock*.9)*.003;
   const approach=Math.max(0,-offset),travel=Math.max(0,offset);
   const focus=ease(0,.72,travel);
@@ -173,11 +205,14 @@ function travelTo(i,instant=false){window.moveToRoom?.(i,instant)}
    const fac=(reduced.matches?1:1+travel*.56);
    area=[(1-sx/fac)*.5,(1-sy/fac)*.56,sx/fac,sy/fac];air=[1.001,1,0]
   }else if(voidRoom){sky=dark;area=[0,0,1,1];air=[1.001,1,0]}
+  else if(stops[i]==='winter'){
+   sky=winterBackdrop;area=[0,0,1,1];air=[horizon,(narrow?.64:1)-.15*focus,narrow?.17:0]
+  }
   else{
    const [img,c,r,line]=atlas[i];sky=ready(img)?img:dark;
    area=[c*.5+.002,r*.5+.002,.496,line*.496];
    const span=clamp((narrow?Math.max(.42,w/h*.84):.965)-.125*focus+.048*approach,.36,.989);
-   const offset=[0,-.39,0,-.32,.04,-.27,-.29,.34,0,-.3][i];
+   const offset=[0,-.39,0,0,-.32,.04,-.27,-.29,.34,0,-.3][i];
    const pan=(1-span)*clamp((narrow?offset:0)+.18*Math.sin(i*3.6)*Math.min(1,travel*3)+.08*x,-.49,.49);
    air=[horizon,span,pan]
   }
@@ -206,7 +241,7 @@ function travelTo(i,instant=false){window.moveToRoom?.(i,instant)}
  gc.fillStyle=rad;gc.fillRect(0,0,48,48);
  function atmosphere(s,t){
   ctx.clearRect(0,0,w,h);
-  if(s<.001||Math.abs(s-8)<.01)return;
+  if(s<.001||Math.abs(s-playIndex)<.01)return;
   const flight=reduced.matches?0:s*1.88;
   const speed=ease(.005,.2,s);ctx.globalCompositeOperation='lighter';
   for(const [a,b,c,d,e] of dust){
@@ -237,10 +272,10 @@ function travelTo(i,instant=false){window.moveToRoom?.(i,instant)}
  function draw(pos,clock){
   const base=Math.min(last-1,Math.floor(pos)),t=pos-base;
   const a=project(base,t,clock),b=project(base+1,t-1,clock);
-  let k=(base===0||base===8)?1:ease(.215,.505,t);
+  let k=(base===0||base===playIndex)?1:ease(.215,.505,t);
   if(reduced.matches)k=ease(.36,.64,t);
   const f=t<.5?a:b;
-  if(active>0&&active<8){
+  if(active>0&&active<playIndex){
    const [cx,cy,rw,rh]=f.rect;
    painting.style.cssText='left:'+((cx-rw*.5)*100)+'%;top:'+((cy-rh*.5)*100)+'%;width:'+(rw*100)+'%;height:'+(rh*100)+'%'
   }
@@ -267,8 +302,8 @@ function travelTo(i,instant=false){window.moveToRoom?.(i,instant)}
   cam=clamp(cam,0,last);
   if(rendered!==cam)updateUI(cam);
   const moving=animation||cam!==rendered;
-  if(!moving&&(cam===0||cam===8||now-lastDraw<32))return;
-  if(cam>0&&cam!==8)draw(cam,reduced.matches?0:now*.001);
+  if(!moving&&(cam===0||cam===playIndex||now-lastDraw<32))return;
+  if(cam>0&&cam!==playIndex)draw(cam,reduced.matches?0:now*.001);
   lastDraw=now;rendered=cam
  }
  const first=location.hash.slice(1);

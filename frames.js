@@ -34,7 +34,7 @@ window.makeArtwork=(()=>{
   function shine(color,blur,fn){
    c.save();c.shadowColor=color;c.shadowBlur=blur*D;fn();c.restore()
   }
-  const radius={planet:21,cloud:13,city:0,order:0,hair:39,relic:3,deep:30}[key]??24;
+  const radius={planet:21,winter:11,cloud:13,city:0,order:0,hair:39,relic:3,deep:30}[key]??24;
   function outline(inset,fill,stroke,width=1,r=radius+inset){
    const p=new Path2D();
    if(p.roundRect)p.roundRect(-inset,-inset,W+inset*2,H+inset*2,Math.max(0,r));
@@ -75,6 +75,22 @@ window.makeArtwork=(()=>{
    }
   }
   // Clouds: overlapping vapour banks and a paper aeroplane trace the breeze.
+  function winter(){
+   shine('#93caff',13,()=>outline(12,'#283453','#9bbada',2));
+   outline(7,'#dbdeed','#fff',1);
+   outline(3,'#aab4d8','#737ca2',1);
+   photo();
+   corners(()=>{
+    path('M-12 76V-12H76M-6 46V-6H46',null,'#f2fcff',2);
+    at(-8,-8,0,()=>{
+     for(let k=0;k<6;k++){
+      c.rotate(tau/6);
+      path('M0 0V-25M-6 -18L0 -12L6 -18',null,'#edfaff',2.2)
+     }
+     dot(0,0,4,'#fff')
+    })
+   })
+  }
   function cloud(){
    shine('#edfaff',17,()=>outline(3,'#d8ecff9c','#deefffce',2.5));
    function bank(w){
@@ -194,7 +210,7 @@ window.makeArtwork=(()=>{
    const light=key==='home'?'#d8d6ff':'#b8e4ff';
    shine('#88baff',14,()=>outline(2,null,light,2.2));
    outline(8,null,'#d3efff88',1.1)
-  }else ({planet,cloud,city,order,hair,relic,deep})[key]();
+  }else ({planet,winter,cloud,city,order,hair,relic,deep})[key]();
   canvas.mat=[W/(W+M*2),H/(H+M*2),radius/H];
   cache.set(id,canvas);return canvas
  }

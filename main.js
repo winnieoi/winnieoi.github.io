@@ -86,7 +86,7 @@ function openWork(p){
  show(media+`<div class="info"><div class="tag">${p.tag}</div><h3>${p.title}</h3>${p.id==='planet'?'<strong class="awardLine">'+planetAward+'</strong>':''}<p>${p.desc}</p><div class="action">${projectAction(p)}${p.url?'<a href="'+p.url+'" target="_blank" rel="noopener">'+(p.id==='gravity'?'查看源码':p.id==='winter'?'在线体验 ↗':'打开原作')+'</a>':''}${p.img?'<a href="assets/'+p.img+'" target="_blank" rel="noopener">查看大图</a>':''}${window.stopFor?.(p.id)>0?'<button data-travel="'+p.id+'">在漫游中查看</button>':''}</div></div>`+(p.id==='planet'?juryFeedback:p.id==='hair'?'<img src="assets/hairlab2.jpg" alt="HairLab 社区界面">':''));
 }
 function launch(p){
- if(p.play==='lab'){closeSheets();travelTo(8);return}
+ if(p.play==='lab'){closeSheets();travelTo(stopFor("play"));return}
  player.setAttribute('aria-label',p.id==='deep'?'教室空间材料设计细节':'站内试玩');
  $('.bar .close').setAttribute('aria-label',p.id==='deep'?'关闭细节':'结束试玩');
  $('.bar strong').textContent=p.title;
