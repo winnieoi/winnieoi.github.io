@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>「深海共生体」未来教室材料智能感知与决策看板</title>
+    <style>
+        :root {
+            --bg-main: #060b13;
+            --bg-card: #0d1527;
+            --bg-card-hover: #14213d;
+            --text-primary: #e2e8f0;
+            --text-muted: #718096;
+            --cyan-glow: #00f0ff;
+            --blue-glow: #0066ff;
+            --accent-orange: #ffaa00;
+            --accent-green: #00ffaa;
+            --accent-red: #ff4444;
+            --border-color: #1e293b;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-main);
+            color: var(--text-primary);
+            padding: 30px;
+            overflow-x: hidden;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 40px;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 20px;
+            position: relative;
+        }
+
+        header h1 {
+            font-size: 2.2rem;
+            letter-spacing: 2px;
+            background: linear-gradient(135deg, #ffffff 30%, var(--cyan-glow));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+        }
+
+        .theme-statement {
+            background: rgba(13, 21, 39, 0.7);
+            border: 1px solid rgba(0, 240, 255, 0.2);
+            padding: 20px;
+            border-radius: 8px;
+            max-width: 1000px;
+            margin: 20px auto 0 auto;
+            text-align: left;
+            font-size: 0.95rem;
+            line-height: 1.6;
+        }
+
+        .grid-container {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 40px;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        @media (min-gradient: 1024px) {
+            .grid-container {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        .panel-title {
+            font-size: 1.3rem;
+            margin-bottom: 20px;
+            color: var(--cyan-glow);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            border-left: 4px solid var(--cyan-glow);
+            padding-left: 10px;
+        }
+
+        /* 界面功能定位布局 */
+        .interface-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+        }
+
+        .interface-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 20px;
+            transition: all 0.3s ease;
+        }
+
+        .interface-card:hover {
+            border-color: var(--cyan-glow);
+            transform: translateY(-2px);
+            background: var(--bg-card-hover);
+        }
+
+        .interface-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px dashed var(--border-color);
+        }
+
+        .interface-type {
+            font-size: 0.8rem;
+            background: rgba(0, 240, 255, 0.1);
+            color: var(--cyan-glow);
+            padding: 2px 8px;
+            border-radius: 4px;
+        }
+
+        .interface-loc {
+            font-weight: bold;
+            color: #fff;
+        }
+
+        .meta-item {
+            margin-bottom: 10px;
+            font-size: 0.9rem;
+        }
+
+        .meta-label {
+            color: var(--text-muted);
+            font-size: 0.8rem;
+            display: block;
+            margin-bottom: 2px;
+        }
+
+        /* 图谱区样式 */
+        .map-section {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 30px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .map-wrapper {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        .canvas-container {
+            position: relative;
+            background: #040811;
+            border: 1px solid #1e293b;
+            border-radius: 8px;
+            width: 100%;
+            max-width: 600px;
+            aspect-ratio: 1;
+            margin: 0 auto;
+        }
+
+        .map-legend {
+            flex: 1;
+            min-width: 200px;
+            background: rgba(4, 8, 17, 0.5);
+            padding: 15px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+        }
+
+        .legend-group {
+            margin-bottom: 15px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 5px;
+            color: var(--text-primary);
+        }
+
+        /* 矩阵表格区 */
+        .matrix-section {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 30px;
+            margin-top: 40px;
+            max-width: 1400px;
+            margin-left: auto;
+            margin-right: auto;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+            font-size: 0.9rem;
+        }
+
+        th {
+            background: #040811;
+            color: var(--cyan-glow);
+            font-weight: 600;
+            padding: 15px;
+            border-bottom: 2px solid var(--border-color);
+        }
+
+        td {
+            padding: 15px;
+            border-bottom: 1px solid var(--border-color);
+            vertical-align: top;
+        }
+
+        tr:hover td {
+            background: rgba(25, 42, 77, 0.2);
+        }
+
+        .keyword-pill {
+            display: inline-block;
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.1);
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            margin-right: 4px;
+            color: #cbd5e1;
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-weight: bold;
+            font-size: 0.8rem;
+        }
+
+        .badge::before {
+            content: '';
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+        }
+
+        .badge-main { color: var(--accent-orange); }
+        .badge-main::before { background: var(--accent-orange); box-shadow: 0 0 8px var(--accent-orange); }
+
+        .badge-sub { color: #59a6ff; }
+        .badge-sub::before { background: #59a6ff; box-shadow: 0 0 8px #59a6ff; }
+
+        .badge-backup { color: var(--accent-green); }
+        .badge-backup::before { background: var(--accent-green); box-shadow: 0 0 8px var(--accent-green); }
+
+        .badge-drop { color: var(--accent-red); }
+        .badge-drop::before { background: var(--accent-red); box-shadow: 0 0 8px var(--accent-red); }
+
+        /* 悬浮提示框 */
+        .tooltip {
+            position: absolute;
+            background: rgba(13, 21, 39, 0.95);
+            border: 1px solid var(--cyan-glow);
+            padding: 12px;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            pointer-events: none;
+            display: none;
+            z-index: 10;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+            max-width: 240px;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>「深海共生体」未来教室界面设计与材料感知智能看板</h1>
+        <div class="theme-statement">
+            <strong>🎯 主题陈述：</strong>本项目聚焦于"未来与虚拟世界"的深海科教空间站概念，对未来教室进行六面全围合界面的整体材料与智能装置设计。旨在打破传统教学空间的幽闭感与物理边界，响应"合成新材料直用"与"传统材料陌生化"策略，探索在深海极端设定下，数字化虚拟幻境与实体物理空间的融合可能。期望通过响应式生物表皮与多维智能装置的协同，最终呈现出一个模糊虚实边界、具备生态共生质感且能感知学生情绪的次世代沉浸式互动教学场域。
+        </div>
+    </header>
+
+    <div class="grid-container">
+        <section>
+            <div class="panel-title">主要界面功能定位 (4项要素落位)</div>
+            <div class="interface-grid">
+                <div class="interface-card">
+                    <div class="interface-header">
+                        <span class="interface-loc">🌌 舱顶穹顶全域</span>
+                        <span class="interface-type">沉浸式顶面</span>
+                    </div>
+                    <div class="meta-item">
+                        <span class="meta-label">叙事承担 (一句话)</span>
+                        <div>展现极暗大洋底部的无尽未知之境，打破纵向闭塞感，激活对头顶星空与深海的探索。</div>
+                    </div>
+                    <div class="meta-item">
+                        <span class="meta-label">材料组合</span>
+                        <div style="color:var(--cyan-glow);">深海大漆 + 电致变色玻璃</div>
+                    </div>
+                </div>
+
+                <div class="interface-card">
+                    <div class="interface-header">
+                        <span class="interface-loc">📺 教学正前主墙</span>
+                        <span class="interface-type">驻足焦点面</span>
+                    </div>
+                    <div class="meta-item">
+                        <span class="meta-label">叙事承担 (一句话)</span>
+                        <div>作为次世代大洋基地的信息中枢，提供高清晰度的理性框架与虚拟多维视窗。</div>
+                    </div>
+                    <div class="meta-item">
+                        <span class="meta-label">材料组合</span>
+                        <div style="color:var(--cyan-glow);">3D打印透光材料 + 全息柔性显示薄膜 + 铝蜂窝板</div>
+                    </div>
+                </div>
+
+                <div class="interface-card">
+                    <div class="interface-header">
+                        <span class="interface-loc">🦪 左右两侧护墙</span>
+                        <span class="interface-type">序列展开面</span>
+                    </div>
+                    <div class="meta-item">
+                        <span class="meta-label">叙事承担 (一句话)</span>
+                        <div>模拟有机深海生物的"活体呼吸表皮"，承担声学吸收，拉近生命体与机械舱室的距离。</div>
+                    </div>
+                    <div class="meta-item">
+                        <span class="meta-label">材料组合</span>
+                        <div style="color:var(--cyan-glow);">菌丝体栽培板 + 生物混凝土 + 柔性硅胶表皮</div>
+                    </div>
+                </div>
+
+                <div class="interface-card">
+                    <div class="interface-header">
+                        <span class="interface-loc">🌊 后方心理缓冲带</span>
+                        <span class="interface-type">主叙事背景面</span>
+                    </div>
+                    <div class="meta-item">
+                        <span class="meta-label">叙事承担 (一句话)</span>
+                        <div>将地球古典人文记忆通过数字故障技术重构，展现未来异星矿物般的文明再生痕迹。</div>
+                    </div>
+                    <div class="meta-item">
+                        <span class="meta-label">材料组合</span>
+                        <div style="color:var(--cyan-glow);">薄片化非线性青瓷 + 赛博缂丝</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="map-section">
+            <div class="panel-title">材料感知图谱 (坐标降维映射)</div>
+            <div class="map-wrapper">
+                <div class="canvas-container">
+                    <canvas id="perceptionMap" width="500" height="500"></canvas>
+                    <div id="tooltip" class="tooltip"></div>
+                </div>
+                <div class="map-legend">
+                    <div class="legend-group">
+                        <strong style="color:var(--cyan-glow);">双轴说明：</strong>
+                        <div style="margin-top:5px; color:var(--text-muted);">
+                            横轴：重量感 Weight (左轻 → 右重)<br>
+                            纵轴：温度感 Temperature (下冷 → 上暖)
+                        </div>
+                    </div>
+                    <div class="legend-group">
+                        <strong>光泽度 (圆点大小)：</strong>
+                        <div class="legend-item"><span style="width:16px;height:16px;border-radius:50%;background:#fff;display:inline-block;"></span> 大圆：镜面 Mirror</div>
+                        <div class="legend-item"><span style="width:10px;height:10px;border-radius:50%;background:#fff;display:inline-block;"></span> 中圆: 半光 Semi-gloss</div>
+                        <div class="legend-item"><span style="width:6px;height:6px;border-radius:50%;background:#fff;display:inline-block;"></span> 小圆: 哑光 Matte</div>
+                    </div>
+                    <div class="legend-group">
+                        <strong>时间感 (圆点轮廓)：</strong>
+                        <div class="legend-item">● 实心圆：新鲜/新潮 Fresh</div>
+                        <div class="legend-item">◎ 双圈/内点：中年 Middle-age</div>
+                        <div class="legend-item">⭕ 浓厚同心圆：老化/传统 Aged</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <section class="matrix-section">
+        <div class="panel-title">综合决策矩阵 (Material Decision Matrix)</div>
+        <table>
+            <thead>
+                <tr>
+                    <th>候选材料</th>
+                    <th>氛围3关键词</th>
+                    <th>氛围一句话描述</th>
+                    <th>主题对接与设计策略</th>
+                    <th>最终决策</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><strong>深海大漆</strong></td>
+                    <td>
+                        <span class="keyword-pill">幽邃</span>
+                        <span class="keyword-pill">深寂</span>
+                        <span class="keyword-pill">温润</span>
+                    </td>
+                    <td>幽邃而吞噬一切光的深寂感，抚平内心长期处于地下的幽闭焦虑。</td>
+                    <td><strong>传统材料陌生化：</strong>应用于顶面，通过层层暗染的无尽镜面感，将东方传统工艺重塑为深海黑洞。</td>
+                    <td><span class="badge badge-main">进入·主材</span></td>
+                </tr>
+                <tr>
+                    <td><strong>3D打印透光复合材料</strong></td>
+                    <td>
+                        <span class="keyword-pill">理性</span>
+                        <span class="keyword-pill">未来</span>
+                        <span class="keyword-pill">秩序</span>
+                    </td>
+                    <td>半透微光散发的未来秩序感，激发学子理性探索、严谨求知的欲望。</td>
+                    <td><strong>合成新材料直用：</strong>构成主视觉墙侧翼格栅，打造深海高科技舱体的骨骼框架。</td>
+                    <td><span class="badge badge-main">进入·主材</span></td>
+                </tr>
+                <tr>
+                    <td><strong>菌丝体栽培板</strong></td>
+                    <td>
+                        <span class="keyword-pill">有机</span>
+                        <span class="keyword-pill">松弛</span>
+                        <span class="keyword-pill">安心</span>
+                    </td>
+                    <td>带有一丝潮湿呼吸感的有机松弛感，消除机械冷酷，让人重返母体般的安心。</td>
+                    <td><strong>活体生态工程：</strong>作为两侧护墙的主体吸音基质，打破极端的工业坚硬感。</td>
+                    <td><span class="badge badge-main">进入·主材</span></td>
+                </tr>
+                <tr>
+                    <td><strong>薄片化非线性青瓷</strong></td>
+                    <td>
+                        <span class="keyword-pill">冰冷</span>
+                        <span class="keyword-pill">诡谲</span>
+                        <span class="keyword-pill">崇高</span>
+                    </td>
+                    <td>冰清玉洁却诡谲异常的冷冽感，在历史文明与未来科技交错中产生崇高感。</td>
+                    <td><strong>材料工艺重组：</strong>切片及曲面化再造后拼接于后墙，配合冷光晕染为"深海热泉结晶异星矿物"。</td>
+                    <td><span class="badge badge-main">进入·主材</span></td>
+                </tr>
+                <tr>
+                    <td><strong>赛博缂丝 (金属丝)</strong></td>
+                    <td>
+                        <span class="keyword-pill">错落</span>
+                        <span class="keyword-pill">迷幻</span>
+                        <span class="keyword-pill">记忆</span>
+                    </td>
+                    <td>金属闪烁与经纬交织的错落感，流淌着赛博朋克式的精致、迷幻与眷恋。</td>
+                    <td><strong>非传统传统织造：</strong>金属丝置换桑蚕丝，构成后方休憩软包的艺术外衣，提供低频数码故障美感。</td>
+                    <td><span class="badge badge-main">进入·主材</span></td>
+                </tr>
+                <tr>
+                    <td><strong>玻璃纤维复合地坪</strong></td>
+                    <td>
+                        <span class="keyword-pill">平稳</span>
+                        <span class="keyword-pill">踏实</span>
+                        <span class="keyword-pill">坚定</span>
+                    </td>
+                    <td>极度平稳、坚不可摧的踏实感，给予在未知异界行走的坚定步伐。</td>
+                    <td><strong>基底安全构筑：</strong>暗灰色哑光耐磨地坪全屋铺设，强化空间站底盘甲板的安全感。</td>
+                    <td><span class="badge badge-main">进入·主材</span></td>
+                </tr>
+                <tr>
+                    <td><strong>电致变色玻璃</strong></td>
+                    <td>
+                        <span class="keyword-pill">惊视</span>
+                        <span class="keyword-pill">智能</span>
+                        <span class="keyword-pill">幻变</span>
+                    </td>
+                    <td>科技突变带来的惊视感，如同在密闭舱体内直面深海风暴的洗礼。</td>
+                    <td><strong>智能交互装置：</strong>与大漆穹顶嵌套，电控在深海透视、发光生物群与盲视黑夜中无缝切换。</td>
+                    <td><span class="badge badge-sub">进入·辅材</span></td>
+                </tr>
+                <tr>
+                    <td><strong>柔性硅胶表皮</strong></td>
+                    <td>
+                        <span class="keyword-pill">悸动</span>
+                        <span class="keyword-pill">共鸣</span>
+                        <span class="keyword-pill">拟生</span>
+                    </td>
+                    <td>触摸异星生物皮肤般的微妙悸动，伴随空间的"心跳"引发师生情感共鸣。</td>
+                    <td><strong>响应式智能装置：</strong>隐藏置入墙缝，根据室内氧气及体温进行如鱼鳃般的可视化开合。</td>
+                    <td><span class="badge badge-sub">进入·辅材</span></td>
+                </tr>
+                <tr>
+                    <td><strong>清水混凝土</strong></td>
+                    <td>
+                        <span class="keyword-pill">沉重</span>
+                        <span class="keyword-pill">平淡</span>
+                        <span class="keyword-pill">含蓄</span>
+                    </td>
+                    <td>灰蓝在平光下呈现一定的物质稳定存在，但略显常规单调。</td>
+                    <td><strong>后备底层基架：</strong>暂不作为表层视觉展示，保留作为底层声学基础墙体备选。</td>
+                    <td><span class="badge badge-backup">备选 (作后备)</span></td>
+                </tr>
+                <tr>
+                    <td><strong>抛光不锈钢板</strong></td>
+                    <td>
+                        <span class="keyword-pill">冷酷</span>
+                        <span class="keyword-pill">瞬时</span>
+                        <span class="keyword-pill">反射</span>
+                    </td>
+                    <td>锐利高亮的大面积镜面反射导致视觉极度紧张与光污染。</td>
+                    <td><strong>核心原则排除：</strong>大面积镜面反射会打破深海博物馆与基地的幽暗下沉感，造成师生眼部疲劳，予以剔除。</td>
+                    <td><span class="badge badge-drop">淘汰 (方向相悖)</span></td>
+                </tr>
+            </tbody>
+        </table>
+    </section>
+
+    <script>
+        // 材料感知数据点
+        const materialsData = [
+            { name: "深海大漆", x: 3, y: 4, gloss: "large", time: "aged", desc: "幽邃、深寂、温润。传统材料陌生化顶面主材。" },
+            { name: "3D打印透光材料", x: -3, y: -1, gloss: "medium", time: "fresh", desc: "理性、未来、秩序。前墙科幻视觉骨骼。" },
+            { name: "菌丝体栽培板", x: -4, y: 3, gloss: "small", time: "fresh", desc: "有机、松弛、安心。侧墙天然多孔吸音软包。" },
+            { name: "薄片化非线性青瓷", x: 3, y: -3, gloss: "large", time: "aged", desc: "冰冷、诡谲、崇高。后墙异星矿物景观。" },
+            { name: "赛博缂丝", x: 1, y: 2, gloss: "medium", time: "middle", desc: "错落、迷幻、记忆。金属再造古老织物工艺。" },
+            { name: "玻璃纤维复合地坪", x: 2, y: -2, gloss: "small", time: "fresh", desc: "平稳、踏实、坚定。大洋基地低调灰底盘。" },
+            { name: "电致变色玻璃", x: -2, y: -2, gloss: "large", time: "fresh", desc: "惊视、智能、幻变。穹顶虚拟天空开关设备。" },
+            { name: "柔性硅胶表皮", x: -2, y: 2, gloss: "medium", time: "fresh", desc: "悸动、共鸣、拟生。智能响应型动态呼吸墙面。" },
+            { name: "清水混凝土", x: 4, y: -1, gloss: "small", time: "fresh", desc: "沉重、平淡、含蓄。作为底层功能背景后备。" },
+            { name: "抛光不锈钢板", x: 4, y: -5, gloss: "large", time: "fresh", desc: "【已淘汰】反射过烈，破坏沉浸幽暗氛围。" }
+        ];
+
+        const canvas = document.getElementById('perceptionMap');
+        const ctx = canvas.getContext('2d');
+        const tooltip = document.getElementById('tooltip');
+
+        function drawMap() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            const w = canvas.width;
+            const h = canvas.height;
+            const center = w / 2;
+
+            // 绘制象限背景色区分
+            ctx.fillStyle = "rgba(255,255,255,0.01)";
+            ctx.fillRect(0,0,center,center); // Q1
+            ctx.fillRect(center,center,center,center); // Q4
+
+            // 绘制十字坐标轴
+            ctx.strokeStyle = '#1e293b';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(0, center); ctx.lineTo(w, center);
+            ctx.moveTo(center, 0); ctx.lineTo(center, h);
+            ctx.stroke();
+
+            // 轴标签
+            ctx.fillStyle = '#718096';
+            ctx.font = '11px sans-serif';
+            ctx.fillText('温暖 ⬆', center + 10, 20);
+            ctx.fillText('冷凝 ⬇', center + 10, h - 15);
+            ctx.fillText('⬅ 轻 Weight', 15, center - 10);
+            ctx.fillText('重 Heavy ➡', w - 85, center - 10);
+
+            // 象限弱辅助标注
+            ctx.font = '10px sans-serif';
+            ctx.fillStyle = 'rgba(255,255,255,0.1)';
+            ctx.fillText('Q1 轻·温暖', 20, 35);
+            ctx.fillText('Q2 重·温暖', w - 80, 35);
+            ctx.fillText('Q3 轻·冷凝', 20, h - 30);
+            ctx.fillText('Q4 重·冷凝', w - 80, h - 30);
+
+            // 绘制数据点
+            materialsData.forEach(pt => {
+                // 将 X, Y (-5 到 +5) 映射到画布像素
+                const ptX = center + (pt.x / 5.5) * center;
+                const ptY = center - (pt.y / 5.5) * center; // Y轴反转
+
+                // 根据光泽度定义半径大小
+                let r = 5;
+                if (pt.gloss === 'medium') r = 8;
+                if (pt.gloss === 'large') r = 12;
+
+                ctx.save();
+                ctx.translate(ptX, ptY);
+
+                // 核心渐变发光色配置
+                let pointColor = '#00f0ff';
+                if(pt.name.includes("淘汰")) pointColor = '#ff4444';
+                else if(pt.name === "清水混凝土") pointColor = '#00ffaa';
+                else if(pt.y > 0 && pt.x > 0) pointColor = '#ffaa00'; // Q2 重温 特殊色
+
+                ctx.shadowBlur = 10;
+                ctx.shadowColor = pointColor;
+
+                // 根据时间感设计图形填涂策略
+                if (pt.time === 'fresh') {
+                    ctx.fillStyle = pointColor;
+                    ctx.beginPath();
+                    ctx.arc(0, 0, r, 0, Math.PI * 2);
+                    ctx.fill();
+                } else if (pt.time === 'middle') {
+                    // 空心+内点
+                    ctx.strokeStyle = pointColor;
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.arc(0, 0, r, 0, Math.PI * 2);
+                    ctx.stroke();
+                    ctx.fillStyle = pointColor;
+                    ctx.beginPath();
+                    ctx.arc(0, 0, r * 0.4, 0, Math.PI * 2);
+                    ctx.fill();
+                } else if (pt.time === 'aged') {
+                    // 同心圆轮廓
+                    ctx.strokeStyle = pointColor;
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.arc(0, 0, r, 0, Math.PI * 2);
+                    ctx.stroke();
+                    ctx.beginPath();
+                    ctx.arc(0, 0, r * 0.6, 0, Math.PI * 2);
+                    ctx.stroke();
+                }
+
+                // 绘制文本
+                ctx.shadowBlur = 0;
+                ctx.fillStyle = '#e2e8f0';
+                ctx.font = '10px sans-serif';
+                ctx.fillText(pt.name, r + 5, 4);
+                ctx.restore();
+
+                pt.pixelX = ptX;
+                pt.pixelY = ptY;
+                pt.currentRadius = r;
+            });
+        }
+
+        // 简易交互捕捉
+        canvas.addEventListener('mousemove', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            const mouseX = e.clientX - rect.left;
+            const mouseY = e.clientY - rect.top;
+            let hit = false;
+
+            materialsData.forEach(pt => {
+                const dist = Math.hypot(mouseX - pt.pixelX, mouseY - pt.pixelY);
+                if (dist < pt.currentRadius + 10) {
+                    hit = true;
+                    tooltip.style.display = 'block';
+                    tooltip.style.left = (pt.pixelX + 15) + 'px';
+                    tooltip.style.top = (pt.pixelY - 15) + 'px';
+                    tooltip.innerHTML = `<strong>${pt.name}</strong><br><span style="color:#718096">坐标: (${pt.x}, ${pt.y})</span><br>${pt.desc}`;
+                }
+            });
+
+            if (!hit) tooltip.style.display = 'none';
+        });
+
+        canvas.addEventListener('mouseleave', () => { tooltip.style.display = 'none'; });
+
+        // 运行渲染
+        drawMap();
+    </script>
+</body>
+</html>
