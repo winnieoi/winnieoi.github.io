@@ -1,0 +1,517 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" href="data:," />
+<title>黑色动态照片墙</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    background: #000;
+    overflow: hidden;
+    height: 100dvh;
+    font-family: -apple-system, "PingFang SC", sans-serif;
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior: none;
+  }
+
+  /* ---------- wall ---------- */
+  #stage {
+    position: fixed; inset: -6vh -4vw;
+    transform: rotate(-1.6deg);
+    cursor: grab;
+    touch-action: none;
+    user-select: none; -webkit-user-select: none;
+  }
+  body.grabbing #stage { cursor: grabbing; }
+  body.grabbing .ph { cursor: grabbing; }
+  :root { --gap: clamp(24px, 3vw, 44px); }
+  #wall {
+    display: flex; gap: var(--gap);
+    height: 100%; padding: 0 var(--gap);
+  }
+  .col { flex: 1 1 0; overflow: hidden; min-width: 0; }
+  .track {
+    display: flex; flex-direction: column;
+    will-change: transform;
+  }
+
+  .ph {
+    border-radius: 14px; overflow: hidden; cursor: zoom-in;
+    background: #111; flex: none; line-height: 0;
+    margin-bottom: var(--gap);
+  }
+  .ph img {
+    width: 100%; height: auto; display: block;
+    transition: transform .6s cubic-bezier(.2,.7,.2,1), filter .6s;
+    filter: saturate(1.02);
+    -webkit-user-drag: none;
+    pointer-events: none;
+  }
+  @media (hover: hover) {
+    .ph:hover img { transform: scale(1.045); filter: saturate(1.1) brightness(1.06); }
+  }
+
+  /* edge fades */
+  .fade { position: fixed; left: 0; right: 0; height: 16vh; pointer-events: none; z-index: 3; }
+  .fade.top { top: 0; background: linear-gradient(#000 8%, transparent); }
+  .fade.bot { bottom: 0; background: linear-gradient(transparent, #000 92%); }
+  .vig {
+    position: fixed; inset: 0; pointer-events: none; z-index: 3;
+    background: radial-gradient(120% 90% at 50% 50%, transparent 62%, rgba(0,0,0,.55) 100%);
+  }
+
+  /* ---------- icon controls (no words) ---------- */
+  #bar {
+    position: fixed; z-index: 10;
+    right: 18px;
+    bottom: calc(18px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+    display: flex; gap: 10px;
+    transition: opacity .5s ease;
+  }
+  body.idle #bar { opacity: 0; pointer-events: none; }
+  .btn {
+    width: 46px; height: 46px; min-height: 46px;
+    border-radius: 50%; border: 1px solid rgba(255,255,255,.22);
+    background: rgba(18,18,18,.55); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    color: #fff; cursor: pointer;
+    display: grid; place-items: center;
+    transition: background .25s, transform .25s, border-color .25s;
+  }
+  .btn:hover { background: rgba(60,60,60,.7); border-color: rgba(255,255,255,.45); transform: translateY(-2px); }
+  .btn:active { transform: scale(.94); }
+  .btn svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .btn .fill { fill: currentColor; stroke: none; }
+
+  /* ---------- lightbox ---------- */
+  #box {
+    position: fixed; inset: 0; z-index: 20;
+    background: rgba(0,0,0,.94);
+    display: none; place-items: center;
+    touch-action: none;
+    user-select: none; -webkit-user-select: none;
+  }
+  #box.open { display: grid; }
+  #boxImg {
+    max-width: 94vw; max-height: 92dvh; border-radius: 10px;
+    box-shadow: 0 30px 90px rgba(0,0,0,.9);
+    animation: pop .35s cubic-bezier(.2,.8,.25,1);
+    cursor: zoom-out; object-fit: contain;
+    -webkit-user-drag: none;
+    will-change: transform;
+  }
+  @keyframes pop { from { transform: scale(.94); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  .nav {
+    position: absolute; top: 50%; transform: translateY(-50%);
+    width: 48px; height: 48px; min-height: 48px;
+  }
+  .nav.prev { left: 14px; } .nav.next { right: 14px; }
+  #boxBar {
+    position: absolute; left: 50%; transform: translateX(-50%);
+    bottom: calc(18px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+    display: flex; gap: 10px;
+  }
+
+  /* drag-over hint: dashed frame only */
+  #drop {
+    position: fixed; inset: 14px; z-index: 30; pointer-events: none;
+    border: 2px dashed rgba(255,255,255,.75); border-radius: 22px;
+    background: rgba(0,0,0,.35);
+    opacity: 0; transition: opacity .2s;
+  }
+  body.dragging #drop { opacity: 1; }
+</style>
+</head>
+<body>
+
+<div id="stage"><div id="wall"></div></div>
+<div class="fade top"></div>
+<div class="fade bot"></div>
+<div class="vig"></div>
+<div id="drop"></div>
+
+<div id="bar">
+  <button class="btn" id="addBtn" aria-label="添加照片" title="＋">
+    <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+  </button>
+  <button class="btn" id="shuffleBtn" aria-label="打乱顺序">
+    <svg viewBox="0 0 24 24"><path d="M3 6h4l10 12h4"/><path d="M18 15l3 3-3 3"/><path d="M3 18h4l2.5-3"/><path d="M13.5 9L17 6h4"/><path d="M18 3l3 3-3 3"/></svg>
+  </button>
+  <button class="btn" id="pauseBtn" aria-label="暂停 / 继续">
+    <svg viewBox="0 0 24 24" id="pauseIcon"><path d="M9 5v14M15 5v14"/></svg>
+  </button>
+  <button class="btn" id="fsBtn" aria-label="全屏">
+    <svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+  </button>
+</div>
+
+<div id="box" role="dialog" aria-label="照片">
+  <img id="boxImg" alt="" />
+  <button class="btn nav prev" id="prevBtn" aria-label="上一张">
+    <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>
+  </button>
+  <button class="btn nav next" id="nextBtn" aria-label="下一张">
+    <svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>
+  </button>
+  <div id="boxBar">
+    <button class="btn" id="replaceBtn" aria-label="替换这张">
+      <svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 3v5h-5"/></svg>
+    </button>
+    <button class="btn" id="delBtn" aria-label="删除这张">
+      <svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>
+    </button>
+    <button class="btn" id="closeBtn" aria-label="关闭">
+      <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </div>
+</div>
+
+<input type="file" id="file" accept="image/*" multiple hidden />
+<input type="file" id="fileOne" accept="image/*" hidden />
+
+<script>
+(function () {
+  var photos = [];
+  for (var i = 1; i <= 34; i++) photos.push('assets/p' + (i < 10 ? '0' : '') + i + '.jpg');
+  /* random order on every open — 横竖混排错落 */
+  for (var s = photos.length - 1; s > 0; s--) {
+    var j = Math.floor(Math.random() * (s + 1));
+    var t = photos[s]; photos[s] = photos[j]; photos[j] = t;
+  }
+
+  var wall = document.getElementById('wall');
+  var stage = document.getElementById('stage');
+  var speeds = [27, 20, 31, 18, 24, 29, 21]; /* px per second, per column */
+  var tracks = [];       /* { el, dir, speed, y, phase } — y in (-half, 0] */
+  var hoverCol = -1;
+  var userPaused = false;
+  var boxOpen = false;
+  var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function colCount() {
+    var w = window.innerWidth;
+    return w >= 1250 ? 5 : w >= 820 ? 4 : 3;
+  }
+
+  function build() {
+    /* keep each column's scroll phase so a rebuild doesn't jump */
+    var oldPhases = tracks.map(function (t) {
+      var half = t.el.offsetHeight / 2;
+      return half > 0 ? t.y / half : null;
+    });
+    wall.innerHTML = '';
+    tracks = [];
+    if (!photos.length) return;
+    var n = colCount();
+    var cols = [];
+    for (var c = 0; c < n; c++) cols.push([]);
+    photos.forEach(function (src, idx) { cols[idx % n].push({ src: src, idx: idx }); });
+
+    var colW = window.innerWidth / n;
+    var speedScale = window.innerWidth < 620 ? 0.72 : 1;
+    cols.forEach(function (list, c) {
+      if (!list.length) list = [{ src: photos[c % photos.length], idx: c % photos.length }];
+      /* repeat the column's set so one half is taller than the screen */
+      var estHalf = list.length * colW * 1.0;
+      var reps = Math.max(1, Math.min(5, Math.ceil((window.innerHeight * 1.3) / estHalf)));
+
+      var col = document.createElement('div');
+      col.className = 'col';
+      var track = document.createElement('div');
+      track.className = 'track';
+
+      for (var half = 0; half < 2; half++) {
+        for (var r = 0; r < reps; r++) {
+          list.forEach(function (p) {
+            var d = document.createElement('div');
+            d.className = 'ph';
+            d.dataset.idx = p.idx;
+            var img = document.createElement('img');
+            img.src = p.src; img.alt = ''; img.draggable = false;
+            d.appendChild(img);
+            d.addEventListener('click', function () {
+              if (suppressClick) return; /* it was a swipe, not a tap */
+              openBox(p.idx);
+            });
+            track.appendChild(d);
+          });
+        }
+      }
+      col.appendChild(track);
+      wall.appendChild(col);
+      (function (ci) {
+        col.addEventListener('mouseenter', function () { hoverCol = ci; });
+        col.addEventListener('mouseleave', function () { if (hoverCol === ci) hoverCol = -1; });
+      })(c);
+      tracks.push({
+        el: track,
+        dir: c % 2 ? 1 : -1, /* alternate down / up */
+        speed: speeds[c % speeds.length] * speedScale,
+        y: 0,
+        phase: (oldPhases[c] != null) ? oldPhases[c] : -((c * 0.37) % 1)
+      });
+    });
+  }
+
+  /* ---------- motion: auto-flow + drag / wheel with inertia ---------- */
+  var dragging = false;
+  var suppressClick = false;
+  var inertia = 0; /* px per second, shared by all columns */
+
+  function shiftAll(dy) {
+    for (var i = 0; i < tracks.length; i++) tracks[i].y += dy;
+  }
+
+  var lastT = null;
+  function frame(t) {
+    requestAnimationFrame(frame);
+    if (lastT === null) { lastT = t; return; }
+    var dt = Math.min(0.05, (t - lastT) / 1000);
+    lastT = t;
+    if (!dragging && Math.abs(inertia) > 4) {
+      shiftAll(inertia * dt);
+      inertia *= Math.exp(-2.4 * dt);
+    } else if (!dragging) {
+      inertia = 0;
+    }
+    var auto = !dragging && !userPaused && !boxOpen && !reduced;
+    for (var i = 0; i < tracks.length; i++) {
+      var tr = tracks[i];
+      var half = tr.el.offsetHeight / 2;
+      if (half <= 0) continue;
+      if (tr.phase !== null) { tr.y = tr.phase * half; tr.phase = null; }
+      if (auto && i !== hoverCol) tr.y += tr.dir * tr.speed * dt;
+      /* wrap into (-half, 0] — the two halves are identical, so this is seamless */
+      tr.y = ((tr.y % half) + half) % half - half;
+      tr.el.style.transform = 'translate3d(0,' + tr.y.toFixed(2) + 'px,0)';
+    }
+  }
+  requestAnimationFrame(frame);
+
+  /* drag / swipe the wall itself; a short tap still opens the photo */
+  var dragId = null, dragStartY = 0, dragMoved = 0, dragApplied = 0, dragCaptured = false;
+  var velSamples = [];
+  stage.addEventListener('pointerdown', function (e) {
+    if (dragId !== null) return;
+    dragId = e.pointerId;
+    dragging = true;
+    dragMoved = 0;
+    dragApplied = 0;
+    dragCaptured = false;
+    dragStartY = e.clientY;
+    velSamples = [{ y: e.clientY, t: performance.now() }];
+    inertia = 0;
+  });
+  stage.addEventListener('pointermove', function (e) {
+    if (e.pointerId !== dragId) return;
+    dragMoved = Math.max(dragMoved, Math.abs(e.clientY - dragStartY));
+    if (dragMoved > 6) {
+      if (!dragCaptured) {
+        dragCaptured = true;
+        try { stage.setPointerCapture(e.pointerId); } catch (err) {}
+      }
+      document.body.classList.add('grabbing');
+      var total = e.clientY - dragStartY;
+      shiftAll(total - dragApplied);
+      dragApplied = total;
+    }
+    var now = performance.now();
+    velSamples.push({ y: e.clientY, t: now });
+    while (velSamples.length > 2 && now - velSamples[0].t > 120) velSamples.shift();
+  });
+  function endDrag(e) {
+    if (e.pointerId !== dragId) return;
+    dragId = null;
+    dragging = false;
+    document.body.classList.remove('grabbing');
+    if (dragMoved > 6) {
+      /* swallow the click that follows a swipe, keep the flick's momentum */
+      suppressClick = true;
+      setTimeout(function () { suppressClick = false; }, 350);
+      var a = velSamples[0], b = velSamples[velSamples.length - 1];
+      if (b && a && b.t > a.t) {
+        inertia = Math.max(-2600, Math.min(2600, (b.y - a.y) / (b.t - a.t) * 1000));
+      }
+    } else if (e.type === 'pointerup') {
+      /* a tap: open the photo under the finger */
+      var el = document.elementFromPoint(e.clientX, e.clientY);
+      var ph = el && el.closest ? el.closest('.ph') : null;
+      if (ph) openBox(parseInt(ph.dataset.idx, 10));
+    }
+    dragMoved = 0;
+    dragApplied = 0;
+  }
+  stage.addEventListener('pointerup', endDrag);
+  stage.addEventListener('pointercancel', endDrag);
+
+  /* mouse wheel / trackpad scrolls the wall too */
+  window.addEventListener('wheel', function (e) {
+    if (boxOpen) return;
+    e.preventDefault();
+    var dy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? window.innerHeight : 1);
+    shiftAll(-dy);
+    inertia = Math.max(-2600, Math.min(2600, -dy * 6));
+  }, { passive: false });
+
+  /* ---------- lightbox ---------- */
+  var box = document.getElementById('box');
+  var boxImg = document.getElementById('boxImg');
+  var cur = 0;
+  function openBox(idx) {
+    cur = idx;
+    boxImg.src = photos[cur];
+    boxImg.style.transform = '';
+    box.classList.add('open');
+    boxOpen = true;
+    inertia = 0;
+  }
+  function closeBox() {
+    box.classList.remove('open');
+    boxImg.style.transform = '';
+    boxOpen = false;
+  }
+  function step(d) {
+    cur = (cur + d + photos.length) % photos.length;
+    boxImg.src = photos[cur];
+    boxImg.style.transform = '';
+    boxImg.style.animation = 'none'; void boxImg.offsetWidth; boxImg.style.animation = '';
+  }
+  document.getElementById('prevBtn').addEventListener('click', function (e) { e.stopPropagation(); step(-1); });
+  document.getElementById('nextBtn').addEventListener('click', function (e) { e.stopPropagation(); step(1); });
+  document.getElementById('closeBtn').addEventListener('click', closeBox);
+  boxImg.addEventListener('click', function () { if (!suppressBoxClick) closeBox(); });
+  box.addEventListener('click', function (e) { if (e.target === box && !suppressBoxClick) closeBox(); });
+  document.addEventListener('keydown', function (e) {
+    if (!box.classList.contains('open')) return;
+    if (e.key === 'Escape') closeBox();
+    if (e.key === 'ArrowLeft') step(-1);
+    if (e.key === 'ArrowRight') step(1);
+  });
+  /* swipe left / right to move between photos; the image follows the finger,
+     and a swipe never falls through to the tap-to-close click */
+  var boxDragId = null, boxStartX = 0, boxStartY = 0, boxDx = 0, boxDy = 0;
+  var suppressBoxClick = false;
+  box.addEventListener('pointerdown', function (e) {
+    if (e.target.closest && e.target.closest('button')) return;
+    boxDragId = e.pointerId;
+    boxStartX = e.clientX; boxStartY = e.clientY;
+    boxDx = 0; boxDy = 0;
+  });
+  box.addEventListener('pointermove', function (e) {
+    if (e.pointerId !== boxDragId) return;
+    boxDx = e.clientX - boxStartX;
+    boxDy = e.clientY - boxStartY;
+    if (Math.abs(boxDx) > Math.abs(boxDy)) {
+      boxImg.style.transform = 'translateX(' + (boxDx * 0.55) + 'px)';
+    }
+  });
+  function endBoxDrag(e) {
+    if (e.pointerId !== boxDragId) return;
+    boxDragId = null;
+    if (Math.abs(boxDx) > 45 && Math.abs(boxDx) > Math.abs(boxDy)) {
+      suppressBoxClick = true;
+      setTimeout(function () { suppressBoxClick = false; }, 350);
+      step(boxDx < 0 ? 1 : -1);
+    } else if (boxDy > 90 && Math.abs(boxDy) > Math.abs(boxDx)) {
+      suppressBoxClick = true;
+      setTimeout(function () { suppressBoxClick = false; }, 350);
+      closeBox(); /* swipe down to dismiss */
+    } else {
+      boxImg.style.transform = '';
+    }
+    boxDx = 0; boxDy = 0;
+  }
+  box.addEventListener('pointerup', endBoxDrag);
+  box.addEventListener('pointercancel', endBoxDrag);
+
+  document.getElementById('delBtn').addEventListener('click', function () {
+    if (photos.length <= 1) return;
+    photos.splice(cur, 1);
+    build();
+    cur = Math.min(cur, photos.length - 1);
+    boxImg.src = photos[cur];
+  });
+
+  /* ---------- add / replace ---------- */
+  var file = document.getElementById('file');
+  var fileOne = document.getElementById('fileOne');
+  document.getElementById('addBtn').addEventListener('click', function () { file.click(); });
+  document.getElementById('replaceBtn').addEventListener('click', function () { fileOne.click(); });
+  file.addEventListener('change', function () { addFiles(file.files); file.value = ''; });
+  fileOne.addEventListener('change', function () {
+    if (fileOne.files.length) {
+      photos[cur] = URL.createObjectURL(fileOne.files[0]);
+      boxImg.src = photos[cur];
+      build();
+    }
+    fileOne.value = '';
+  });
+  function addFiles(list) {
+    var added = false;
+    Array.prototype.forEach.call(list, function (f) {
+      if (f.type && f.type.indexOf('image/') === 0) {
+        photos.push(URL.createObjectURL(f));
+        added = true;
+      }
+    });
+    if (added) build();
+  }
+  ['dragenter', 'dragover'].forEach(function (ev) {
+    document.addEventListener(ev, function (e) { e.preventDefault(); document.body.classList.add('dragging'); });
+  });
+  ['dragleave', 'drop'].forEach(function (ev) {
+    document.addEventListener(ev, function (e) { e.preventDefault(); document.body.classList.remove('dragging'); });
+  });
+  document.addEventListener('drop', function (e) {
+    if (e.dataTransfer) addFiles(e.dataTransfer.files);
+  });
+  document.addEventListener('paste', function (e) {
+    if (e.clipboardData) addFiles(e.clipboardData.files);
+  });
+
+  /* ---------- controls ---------- */
+  var pauseIcon = document.getElementById('pauseIcon');
+  document.getElementById('pauseBtn').addEventListener('click', function () {
+    userPaused = !userPaused;
+    pauseIcon.innerHTML = userPaused
+      ? '<path class="fill" d="M8 5l11 7-11 7z"/>'
+      : '<path d="M9 5v14M15 5v14"/>';
+  });
+  document.getElementById('shuffleBtn').addEventListener('click', function () {
+    for (var i = photos.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = photos[i]; photos[i] = photos[j]; photos[j] = t;
+    }
+    build();
+  });
+  document.getElementById('fsBtn').addEventListener('click', function () {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen();
+  });
+
+  /* auto-hide controls when idle */
+  var idleTimer = null;
+  function wake() {
+    document.body.classList.remove('idle');
+    clearTimeout(idleTimer);
+    idleTimer = setTimeout(function () { document.body.classList.add('idle'); }, 3500);
+  }
+  ['mousemove', 'touchstart', 'keydown'].forEach(function (ev) {
+    document.addEventListener(ev, wake, { passive: true });
+  });
+  wake();
+
+  var rz = null;
+  window.addEventListener('resize', function () {
+    clearTimeout(rz);
+    rz = setTimeout(build, 250);
+  });
+
+  build();
+})();
+</script>
+</body>
+</html>
